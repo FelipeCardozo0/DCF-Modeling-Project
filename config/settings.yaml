@@ -1,0 +1,209 @@
+# DCF Modeling Project Configuration
+# This file contains default settings and API configurations
+
+# API Configuration
+api:
+  # Data source preference: "yfinance", "alpha_vantage", "placeholder"
+  default_source: "placeholder"
+
+  # Alpha Vantage API settings
+  alpha_vantage:
+    api_key: null # Set your API key here or use environment variable ALPHA_VANTAGE_API_KEY
+    base_url: "https://www.alphavantage.co/query"
+    rate_limit: 5 # requests per minute for free tier
+
+  # Yahoo Finance settings
+  yfinance:
+    timeout: 30 # seconds
+    max_retries: 3
+
+# Default DCF Assumptions
+dcf_assumptions:
+  # Risk and return parameters
+  risk_free_rate: 0.025 # 10-year Treasury rate
+  market_risk_premium: 0.06 # Historical equity risk premium
+  beta: 1.2 # Default beta if not available
+
+  # Debt parameters
+  cost_of_debt: 0.04 # Pre-tax cost of debt
+  tax_rate: 0.21 # Corporate tax rate
+  target_debt_ratio: 0.20 # Target debt-to-value ratio
+
+  # Terminal value parameters
+  terminal_growth_rate: 0.025 # Long-term GDP growth assumption
+
+  # Valuation adjustments
+  cash_adjustment: 0.0 # Excess cash to add
+  debt_adjustment: 0.0 # Net debt to subtract
+  minority_interest: 0.0 # Minority interest to subtract
+
+# Default Projection Assumptions
+projection_assumptions:
+  # Projection period
+  projection_years: 5
+
+  # Revenue assumptions (Year 1-5)
+  revenue_growth_rates: [0.05, 0.04, 0.03, 0.03, 0.02]
+
+  # Profitability assumptions (as % of revenue)
+  gross_margin: [0.65, 0.65, 0.64, 0.64, 0.63]
+  operating_margin: [0.25, 0.25, 0.24, 0.24, 0.23]
+  tax_rate: [0.21, 0.21, 0.21, 0.21, 0.21]
+
+  # Investment assumptions (as % of revenue)
+  capex_percent: [0.04, 0.04, 0.04, 0.04, 0.04]
+  rd_percent: [0.12, 0.12, 0.11, 0.11, 0.10]
+  depreciation_percent: [0.05, 0.05, 0.05, 0.05, 0.05]
+
+  # Working capital assumptions (days)
+  accounts_receivable_days: [45, 45, 44, 44, 43]
+  inventory_days: [30, 30, 29, 29, 28]
+  accounts_payable_days: [35, 35, 36, 36, 37]
+
+  # Financing assumptions
+  target_debt_to_equity: 0.3
+  dividend_payout_ratio: [0.25, 0.25, 0.25, 0.25, 0.25]
+  share_buyback_percent: [0.02, 0.02, 0.02, 0.02, 0.02]
+
+# Sensitivity Analysis Settings
+sensitivity:
+  # One-way sensitivity ranges
+  wacc_range: [0.08, 0.09, 0.10, 0.11, 0.12]
+  terminal_growth_range: [0.015, 0.020, 0.025, 0.030, 0.035]
+  revenue_growth_range: [-0.10, -0.05, 0.00, 0.05, 0.10] # Relative to base case
+
+  # Monte Carlo simulation settings
+  monte_carlo:
+    num_simulations: 1000
+    random_seed: 42 # For reproducible results
+
+    # Parameter distributions
+    parameter_distributions:
+      wacc:
+        distribution: "normal"
+        mean: 0.10
+        std: 0.015
+        min_value: 0.05
+        max_value: 0.20
+
+      terminal_growth_rate:
+        distribution: "triangular"
+        low: 0.015
+        mode: 0.025
+        high: 0.035
+
+      beta:
+        distribution: "normal"
+        mean: 1.2
+        std: 0.3
+        min_value: 0.5
+        max_value: 2.5
+
+# Scenario Definitions
+scenarios:
+  bull_case:
+    name: "Bull Case"
+    description: "Optimistic assumptions with higher growth and lower discount rate"
+    probability: 0.25
+    dcf_modifications:
+      terminal_growth_rate: 0.035
+      beta: 1.0
+      market_risk_premium: 0.05
+
+  bear_case:
+    name: "Bear Case"
+    description: "Conservative assumptions with lower growth and higher discount rate"
+    probability: 0.25
+    dcf_modifications:
+      terminal_growth_rate: 0.015
+      beta: 1.5
+      market_risk_premium: 0.07
+
+  recession:
+    name: "Recession"
+    description: "Economic downturn with high discount rates"
+    probability: 0.15
+    dcf_modifications:
+      risk_free_rate: 0.015
+      market_risk_premium: 0.08
+      beta: 1.8
+      terminal_growth_rate: 0.010
+
+  high_inflation:
+    name: "High Inflation"
+    description: "High inflation environment"
+    probability: 0.20
+    dcf_modifications:
+      risk_free_rate: 0.045
+      terminal_growth_rate: 0.040
+      cost_of_debt: 0.06
+
+# Output Settings
+output:
+  # File paths (relative to project root)
+  excel_output: "DCF_Model.xlsx"
+  charts_directory: "charts"
+  reports_directory: "reports"
+  data_directory: "data"
+
+  # Chart settings
+  chart_style: "professional" # "professional", "modern", "classic"
+  export_format: "html" # "html", "png", "pdf"
+
+  # Excel formatting
+  excel_formatting:
+    currency_format: "$#,##0"
+    percentage_format: "0.0%"
+    number_format: "#,##0"
+    decimal_format: "0.00"
+
+# Logging Configuration
+logging:
+  level: "INFO" # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_output: "logs/dcf_modeling.log"
+  console_output: true
+
+# Data Quality Settings
+data_quality:
+  # Minimum data quality score to proceed (0-1)
+  min_quality_score: 0.7
+
+  # Maximum missing data percentage allowed
+  max_missing_data_pct: 0.3
+
+  # Validation rules
+  validation:
+    # Revenue should be positive
+    positive_revenue: true
+
+    # Balance sheet should balance (within tolerance)
+    balance_sheet_tolerance: 1000
+
+    # Cash flow components should be reasonable
+    reasonable_cash_flows: true
+
+# Performance Settings
+performance:
+  # Parallel processing
+  use_multiprocessing: false
+  max_workers: 4
+
+  # Caching
+  enable_caching: true
+  cache_directory: "cache"
+  cache_expiry_hours: 24
+
+# Feature Flags
+features:
+  # Enable/disable specific features
+  enable_monte_carlo: true
+  enable_sensitivity_analysis: true
+  enable_scenario_analysis: true
+  enable_excel_export: true
+  enable_chart_generation: true
+  enable_api_data_fetch: true
+
+  # Experimental features
+  experimental_ml_projections: false
+  experimental_real_time_data: false
